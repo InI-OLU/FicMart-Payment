@@ -1,5 +1,6 @@
 ﻿using FicMart.Application.Abstractions.ExternalService;
 using FicMart.Application.ResultWrapper;
+using FicMart.Application.ResultWrapper.ErrorTypes;
 using FicMart.Domain.DTOs;
 using FicMart.Domain.Enums;
 using FicMart.Infrastructure.ExternalService.Dto;
@@ -124,11 +125,39 @@ namespace FicMart.Infrastructure.ExternalService
             }
             catch (JsonException ex)
             {
+                
                 _logger.LogError(ex,
                     "Bank returned malformed JSON for POST {Path} (IdempotencyKey: {Key})",
                     relativePath, idempotencyKey);
                 return Result<TResult>.Failure(
                     ErrorResult.BadRequest("Bank returned an invalid response."));
+            }
+        }
+        private static Exception ErrorClassifier(Exception ex)
+        {
+            int statusCode = ex.InnerException.HResult;
+            switch (statusCode)
+            {
+                case 500:
+                    throw new TransientError();
+                case 502:
+                    throw new TransientError();
+                case 503:
+                    throw new TransientError();
+                case 504:
+                    throw new TransientError();
+                case 400:
+                    throw new PermanentError();
+                case 401:
+                    throw new PermanentError();
+                case 403:
+                    throw new PermanentError();
+                case 404:
+                    throw new PermanentError();
+                case 409:
+                    throw new PermanentError();
+                default:
+                    throw new PermanentError();
             }
         }
     }
